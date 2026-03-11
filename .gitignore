@@ -1,0 +1,7 @@
+node_modules/
+dist/
+contents/
+*.zip
+build/
+.gradle/
+src/main/resources/node-tagging-management/

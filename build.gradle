@@ -1,0 +1,68 @@
+plugins {
+  id 'java'
+  id 'com.github.node-gradle.node' version '7.1.0'
+}
+
+group = 'com.rundecktoolkit.plugin'
+version = '1.0.0'
+
+java {
+  sourceCompatibility = JavaVersion.VERSION_11
+  targetCompatibility = JavaVersion.VERSION_11
+}
+
+repositories {
+  mavenCentral()
+}
+
+dependencies {
+  implementation 'org.rundeck:rundeck-core:5.19.0-20260202'
+}
+
+node {
+  download = true
+  version = '20.19.0'
+  npmVersion = '10.8.2'
+  nodeProjectDir = file(projectDir)
+}
+
+tasks.named('npmInstall') {
+  args = ['ci']
+}
+
+tasks.register('buildWebAssets', com.github.gradle.node.npm.task.NpmTask) {
+  dependsOn tasks.named('npmInstall')
+  args = ['run', 'build:web']
+  inputs.files(fileTree('src'), 'package.json', 'package-lock.json')
+  outputs.files('dist/visual-nodes.js', 'dist/visual-nodes.css')
+}
+
+tasks.named('processResources') {
+  dependsOn tasks.named('buildWebAssets')
+  from('dist') {
+    include 'visual-nodes.js', 'visual-nodes.css'
+    into 'node-tagging-management'
+  }
+}
+
+jar {
+  dependsOn tasks.named('processResources')
+  archiveBaseName.set('node-tagging-management')
+  manifest {
+    attributes(
+      'Rundeck-Plugin-Classnames': 'com.rundecktoolkit.plugin.ui.NodeTaggingManagementUIPlugin',
+      'Rundeck-Plugin-File-Version': project.version,
+      'Rundeck-Plugin-Version': '1.2',
+      'Rundeck-Plugin-Archive': 'true',
+      'Rundeck-Plugin-Name': 'node-tagging-management',
+      'Rundeck-Plugin-Description': 'Adds Node Groups and Node Management tabs for tag-based node visualization and topology management.',
+      'Rundeck-Plugin-Author': 'rundecktoolkit community',
+      'Rundeck-Plugin-Rundeck-Compatibility-Version': '5.x',
+      'Rundeck-Plugin-Tags': 'UI,nodes,tags,topology,visualization,management',
+      'Rundeck-Plugin-License': 'MIT',
+      'Rundeck-Plugin-Source-Link': 'https://github.com/rundecktoolkit/node-tagging-management',
+      'Rundeck-Plugin-Target-Host-Compatibility': 'all',
+      'Rundeck-Plugin-Resources': 'node-tagging-management/visual-nodes.js, node-tagging-management/visual-nodes.css'
+    )
+  }
+}
